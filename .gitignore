@@ -1,4 +1,5 @@
 CVDatasetFall26/
+venvs/
 .venv/
 
 .env
