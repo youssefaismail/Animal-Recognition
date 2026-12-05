@@ -4,3 +4,4 @@ venvs/
 
 .env
 
+notebooks/*.pth
