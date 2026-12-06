@@ -1,26 +1,39 @@
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+from pathlib import Path
 
-def load_models(path):
-    '''
+# from config import MODEL_DIR
+from config import PARENT_CLASSIFIER_MODEL
+from config import CAT_CLASSIFIER_MODEL
+from config import DOG_CLASSIFIER_MODEL
+from config import BIRD_CLASSIFIER_MODEL
+from config import CLASSES
+from config import IMG_SIZE
+
+def load_models():
+    """
     take the models path(saved weights) and return all of them
-    '''
+    """
 
-    pass
+    parent_classifier_model = keras.models.load_model(PARENT_CLASSIFIER_MODEL)
+    bird_classifier_model = keras.models.load_model(BIRD_CLASSIFIER_MODEL)
+    dog_classifier_model = keras.models.load_model(DOG_CLASSIFIER_MODEL)
+    cat_classifier_model = keras.models.load_model(CAT_CLASSIFIER_MODEL)
+    return {
+        "parent_classifier": parent_classifier_model,
+        # "bird_classifier": bird_classifier_model,
+        # "dog_classifier": dog_classifier_model,
+        # "cat_classifier": cat_classifier_model,
+    }
 
 
 def parent_class(model, image):
-    """
-    - load the parent_classifier model
-    - preprocess the input image
-    - predict the parent class (bird, dog, cat)
-    - return the predicted parent class
+    image = tf.expand_dims(image, axis=0)
+    probabilities = model.predict(image, verbose=0)[0]
+    predicted_index = np.argmax(probabilities)
 
-    args:
-        image
-
-    returns:
-        parent_class
-    """
-    pass
+    return CLASSES[predicted_index]
 
 
 def bird_class(models, image):
@@ -103,9 +116,13 @@ def cat_class(models, image):
     pass
 
 
-def save_results(image_name, parent_class, subclass_predictions,
-                 detection_visualization=None,
-                 segmentation_visualization=None):
+def save_results(
+    image_name,
+    parent_class,
+    subclass_predictions,
+    detection_visualization=None,
+    segmentation_visualization=None,
+):
     """
     - save the parent class prediction
     - save the recognized subclass predictions
@@ -141,20 +158,45 @@ def process_image(models, image, image_name):
 
     save_results(image_name, pclass, predictions)
 
-def load_test_images(path:str):
-    '''
-    arg: path
-    return: image name(file_path), and image
-    '''
 
-    pass
+def preprocess_image(image_path):
+    image = tf.io.read_file(image_path)
+    image = tf.io.decode_image(image, channels=3, expand_animations=False)
+    image.set_shape([None, None, 3])
+    image = tf.image.resize_with_pad(image, IMG_SIZE, IMG_SIZE)
+    image = tf.cast(image, tf.float32)
+
+    return image
+
+
+def load_image(image_path, label):
+    image = preprocess_image(image_path)
+    return image, label
+
+
+def load_test_images(path: str):
+    image_paths = sorted(
+        [
+            str(p)
+            for p in Path(path).iterdir()
+            if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".bmp"}
+        ]
+    )
+
+    images = [preprocess_image(image_path) for image_path in image_paths]
+
+    return image_paths, images
+
 
 def main():
-    models = load_models()
-    images = load_test_images()
 
-    for image_name, image in images:
-        process_image(models, image, image_name)
+    TEST_IMAGES_DIR='' # imgs folder path
+
+    models = load_models()
+    image_paths, images = load_test_images(TEST_IMAGES_DIR)
+
+    for image_path, image in zip(image_paths, images):
+        process_image(models, image, image_path)
 
 
 if __name__ == "__main__":
