@@ -2,26 +2,42 @@ import numpy as np
 import tensorflow as tf
 from tensorflow import keras
 from pathlib import Path
+import cv2
+import torch
+import torch.nn as nn
+from torchvision.models.segmentation import deeplabv3_mobilenet_v3_large
 
 # from config import MODEL_DIR
 from config import PARENT_CLASSIFIER_MODEL
 from config import CAT_CLASSIFIER_MODEL
 from config import DOG_CLASSIFIER_MODEL
 from config import BIRD_CLASSIFIER_MODEL
+from config import ANIMAL_SEGMENTATION_MODEL
 from config import CLASSES
 from config import IMG_SIZE
+from config import IMAGE_SIZE_SEG
+from config import NUM_CLASSES_SEG
+from config import SEG_CLASS_NAMES
+
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 def load_models():
     """
     take the models path(saved weights) and return all of them
     """
 
+    checkpoint = torch.load(ANIMAL_SEGMENTATION_MODEL, map_location=DEVICE)
+
     parent_classifier_model = keras.models.load_model(PARENT_CLASSIFIER_MODEL)
     bird_classifier_model = keras.models.load_model(BIRD_CLASSIFIER_MODEL)
     dog_classifier_model = keras.models.load_model(DOG_CLASSIFIER_MODEL)
     cat_classifier_model = keras.models.load_model(CAT_CLASSIFIER_MODEL)
+    animals_segmentation_model = deeplabv3_mobilenet_v3_large(weights=None, weights_backbone=None, num_classes=NUM_CLASSES_SEG).load_state_dict(checkpoint["model_state_dict"])
+
+
     return {
         "parent_classifier": parent_classifier_model,
+        "animal_segmentation_model": animals_segmentation_model.to(DEVICE),
         # "bird_classifier": bird_classifier_model,
         # "dog_classifier": dog_classifier_model,
         # "cat_classifier": cat_classifier_model,
@@ -168,6 +184,61 @@ def preprocess_image(image_path):
 
     return image
 
+def preprocess_image_segmentation(image_rgb, image_size=IMAGE_SIZE_SEG):
+    resized_image = cv2.resize(image_rgb, image_size, interpolation=cv2.INTER_LINEAR)
+    resized_image = resized_image.astype(np.float32) / 255.0
+
+    image_tensor = torch.from_numpy(resized_image).permute(2, 0, 1) # Convert HWC to CHW
+
+    image_tensor = image_tensor.unsqueeze(0) # Add batch dimension because model expects
+
+    return image_tensor
+
+
+def segment_animal(model, image_rgb, target_animal, device=DEVICE, image_size=IMAGE_SIZE_SEG):
+    # Validate requested animal
+    if target_animal not in SEG_CLASS_NAMES:
+        raise ValueError(f"Unknown animal: {target_animal}. ", f"Choose from: bird, cat, dog.")
+
+    if target_animal == "background":
+        raise ValueError("Target must be bird, cat, or dog.")
+
+    target_class = SEG_CLASS_NAMES[target_animal]
+
+    # Store original dimensions
+    original_height, original_width = image_rgb.shape[:2]
+
+    # Preprocess image
+    image_tensor = preprocess_image(image_rgb, image_size)
+    image_tensor = image_tensor.to(device)
+
+    # Model inference
+    model.eval()
+
+    with torch.inference_mode():
+
+        outputs = model(image_tensor)
+
+        # Extract segmentation logits
+        logits = outputs["out"]
+
+        # Get predicted class for every pixel
+        prediction = torch.argmax(logits, dim=1)
+
+    # Convert prediction to NumPy
+    prediction = prediction.squeeze(0).cpu().numpy()
+
+    # Create binary mask for requested animal
+    animal_mask = (prediction == target_class).astype(np.uint8)
+
+    # Resize mask back to original dimensions
+    animal_mask = cv2.resize(animal_mask, (original_width, original_height), interpolation=cv2.INTER_NEAREST)
+
+    # Apply mask to original RGB image
+    segmented_image = image_rgb.copy()
+    segmented_image[animal_mask == 0] = 0
+
+    return animal_mask, segmented_image
 
 def load_image(image_path, label):
     image = preprocess_image(image_path)

@@ -4,4 +4,4 @@ venvs/
 
 .env
 
-notebooks/*.pth
+models/seg_models/*.pth

@@ -5,12 +5,15 @@ from pathlib import Path
 PROJECT_ROOT = Path.cwd()
 DATA_DIR = PROJECT_ROOT / "CVDatasetFall26"
 MODEL_DIR = PROJECT_ROOT / "models"
+SEG_MODEL_DIR = MODEL_DIR / "seg_models"
 
 PARENT_CLASSIFIER_MODEL=MODEL_DIR / "CVDatasetFall26_MobileNetV2_parent_classifier.keras"
 
 BIRD_CLASSIFIER_MODEL=MODEL_DIR /'bird_classifier'
 DOG_CLASSIFIER_MODEL = MODEL_DIR / "dog_classifier"
 CAT_CLASSIFIER_MODEL = MODEL_DIR / "cat_classifier"
+
+ANIMAL_SEGMENTATION_MODEL = SEG_MODEL_DIR / "best_deeplab_mobilenetv3.pth"
 
 SPLIT_DIR = DATA_DIR / "splits"
 
@@ -26,6 +29,15 @@ DETECTOR_DATA_DIR = DATA_DIR / "bird_detection"
 yaml_path = DETECTOR_DATA_DIR / "data.yaml"
 
 CLASSES = ["Birds", "Cats", "Dogs"]
+SEG_CLASS_NAMES = {
+    0: "Background",
+    1: "Bird",
+    2: "Cat",
+    3: "Dog"
+}
 
 NUM_CLASSES = 3
 IMG_SIZE = 224
+
+NUM_CLASSES_SEG = 4
+IMAGE_SIZE_SEG = (256, 256)
