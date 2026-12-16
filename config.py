@@ -41,3 +41,18 @@ IMG_SIZE = 224
 
 NUM_CLASSES_SEG = 4
 IMAGE_SIZE_SEG = (256, 256)
+
+
+# Few-shot bird recognition (Member C)
+FEWSHOT_DATA_DIR = (
+    DATA_DIR / "bird_fewshot"
+)  # prepared crops/ and segmented/ images + splits.json
+FEWSHOT_MODEL_DIR = MODEL_DIR / "bird_fewshot"
+FEWSHOT_CROP_MODEL = FEWSHOT_MODEL_DIR / "protonet_crop.pth"
+FEWSHOT_SEG_MODEL = FEWSHOT_MODEL_DIR / "protonet_seg.pth"
+FEWSHOT_CROP_BANK = (
+    FEWSHOT_MODEL_DIR / "prototypes_crop.pt"
+)  # per-species prototypes for the integrated pipeline
+FEWSHOT_SEG_BANK = FEWSHOT_MODEL_DIR / "prototypes_seg.pt"
+FEWSHOT_THRESHOLD = FEWSHOT_MODEL_DIR / "threshold.json"  # "no match" cosine threshold
+FEWSHOT_IMG_SIZE = 224
