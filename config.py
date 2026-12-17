@@ -2,7 +2,7 @@ from pathlib import Path
 
 # PROJECT_ROOT = Path.cwd().parent
 
-PROJECT_ROOT = Path.cwd()
+PROJECT_ROOT = Path(__file__).resolve().parent
 DATA_DIR = PROJECT_ROOT / "CVDatasetFall26"
 MODEL_DIR = PROJECT_ROOT / "models"
 SEG_MODEL_DIR = MODEL_DIR / "seg_models"

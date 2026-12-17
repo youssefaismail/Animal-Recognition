@@ -5,3 +5,4 @@ venvs/
 .env
 
 models/seg_models/*.pth
+__pycache__/

@@ -16,6 +16,8 @@ from segmentation import CAT, DOG, read_rgb, segment_animal
 
 ANIMALS = {"Cats": (CAT, CAT_CLASSIFIER_MODEL), "Dogs": (DOG, DOG_CLASSIFIER_MODEL)}
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
+scaler = torch.amp.GradScaler("cuda", enabled=torch.cuda.is_available())
+
 
 train_tf = transforms.Compose([
     transforms.RandomResizedCrop(224, scale=(0.7, 1.0)),
@@ -83,20 +85,21 @@ def run_epoch(model, loader, device, opt=None):
     loss_sum, correct, n = 0.0, 0, 0
     for x, y in loader:
         x, y = x.to(device), y.to(device)
-        with torch.set_grad_enabled(opt is not None):
+        with torch.set_grad_enabled(opt is not None), torch.autocast(device.type, enabled=device.type == "cuda"):
             logits = model(x)
             loss = nn.functional.cross_entropy(logits, y)
         if opt is not None:
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
+            opt.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
         loss_sum += loss.item() * len(y)
         correct += (logits.argmax(1) == y).sum().item()
         n += len(y)
     return loss_sum / n, correct / n
 
 
-def train(paths, labels, classes, save_path, device, epochs=10, batch=32, lr=1e-4, pretrained=True, workers=4):
+def train(paths, labels, classes, save_path, device, epochs=10, batch=8, lr=1e-4, pretrained=True, workers=4):
     random.seed(42)
     np.random.seed(42)
     torch.manual_seed(42)
