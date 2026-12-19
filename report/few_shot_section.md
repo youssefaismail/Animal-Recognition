@@ -178,8 +178,8 @@ This gives the two bird subclass predictions required by the project.
 ## 7. Limitations
 
 - **Segmented-model training masks.** The segmented model was trained on the dataset's ground-truth masks. In the
-  integrated pipeline it receives masks predicted by the segmentation model, so accuracy there may be lower than
-  reported above. This has not been measured yet.
+  integrated pipeline it receives masks predicted by the segmentation model, so accuracy there is lower than
+  reported in Section 3 (measured in Section 9: 82.8 % 1-shot and 92.5 % 5-shot on unseen species).
 - **Generalisation gap.** About 99 % on training species against 84–85 % (1-shot) on unseen species (Section 3).
 - **No-match threshold.** The decision accuracy is 67 %, because same-species and different-species similarities
   overlap (Section 5).
@@ -205,3 +205,39 @@ Training time was 151.4 min (crop) and 141.9 min (segmented), and the test time 
 Compared with the from-scratch models, the pretrained encoder is better by 4–9 points on unseen species (1-shot) and
 by 2–4 points (5-shot). For the pretrained crop model, the calibrated threshold was 0.60 with 76.38 % decision
 accuracy. ImageNet features generalise to new species better than features learned from 9,162 bird images alone.
+
+## 9. Additional evaluation: predicted masks and all 195 species
+
+Run with `notebooks/fewshot_eval.ipynb`. The bird masks come from the segmentation model of Part B (DeepLabV3
+MobileNetV3, validation mIoU 0.909). All 11,431 images contained bird pixels, so the crop fallback was never needed.
+
+**9.1 Segmented model with predicted masks** (5-way, 600 episodes, unseen species):
+
+| Input | 5-way 1-shot | 5-way 5-shot |
+|---|---|---|
+| Segmented, ground-truth masks (Section 3) | 85.20 % | 93.69 % |
+| Segmented, **predicted** masks | 82.83 % | 92.50 % |
+| Detected crop (Section 3) | 83.93 % | 92.98 % |
+
+Predicted masks cost 2.4 points (1-shot) and 1.2 points (5-shot) because the segmentation model makes mistakes at the
+bird's edge. With predicted masks, which is what the integrated pipeline uses, the segmented model is no longer better
+than the detected crop.
+
+**9.2 Classification over all 195 species.** For each species, 80 % of its images build the prototype (mean embedding)
+and the remaining 20 % are test images. The test image is compared with all 195 prototypes, which is much harder than
+a 5-way episode. Training species were seen during training, unseen species were not, so the two groups are reported
+separately:
+
+| Model | Species group | Top-1 | Top-5 |
+|---|---|---|---|
+| Detected crop | All 195 | **85.32 %** | 96.94 % |
+| Detected crop | 156 training species | 92.92 % | 99.10 % |
+| Detected crop | 39 unseen species | 54.65 % | 88.21 % |
+| Segmented (predicted masks) | All 195 | 75.77 % | 93.24 % |
+| Segmented (predicted masks) | 156 training species | 83.02 % | 95.90 % |
+| Segmented (predicted masks) | 39 unseen species | 46.49 % | 82.54 % |
+
+The crop model is better than the segmented model in every row (about 10 points top-1 overall). For species the
+network was trained on, top-1 is 93 % (crop). For species it has never seen, top-1 over 195 candidates is only 55 %,
+although the right species is in the top 5 for 88 % of images. This is the generalisation gap from Section 3 in the
+harder 195-way setting.
