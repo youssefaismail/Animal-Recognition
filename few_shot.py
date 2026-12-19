@@ -31,11 +31,12 @@ eval_tf = transforms.Compose(
 
 
 class Encoder(nn.Module):
-    """ResNet-50 (ImageNet) backbone -> L2-normalised 2048-d embedding."""
+    """ResNet backbone -> L2-normalised embedding. Default: ResNet-18 trained from scratch (no pretrained
+    weights, as required for the bird few-shot task). arch="resnet50", pretrained=True is the extra ImageNet trial."""
 
-    def __init__(self, pretrained=True):
+    def __init__(self, arch="resnet18", pretrained=False):
         super().__init__()
-        self.backbone = models.resnet50(weights="IMAGENET1K_V2" if pretrained else None)
+        self.backbone = getattr(models, arch)(weights="IMAGENET1K_V2" if pretrained else None)
         self.backbone.fc = nn.Identity()
         self.scale = nn.Parameter(torch.tensor(10.0))  # learnable cosine temperature
 
@@ -133,8 +134,9 @@ def apply_mask(image_rgb, mask):
 
 # ---------------- inference helpers ----------------
 def load_encoder(path, device):
-    model = Encoder(pretrained=False)
-    model.load_state_dict(torch.load(path, map_location=device))
+    state = torch.load(path, map_location=device)
+    model = Encoder("resnet50" if "backbone.layer1.0.conv3.weight" in state else "resnet18")
+    model.load_state_dict(state)
     return model.to(device).eval()
 
 
