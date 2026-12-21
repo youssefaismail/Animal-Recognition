@@ -10,8 +10,11 @@ SEG_MODEL_DIR = MODEL_DIR / "seg_models"
 PARENT_CLASSIFIER_MODEL=MODEL_DIR / "CVDatasetFall26_MobileNetV2_parent_classifier.keras"
 
 BIRD_CLASSIFIER_MODEL=MODEL_DIR /'bird_classifier'
-DOG_CLASSIFIER_MODEL = MODEL_DIR / "dog_classifier"
-CAT_CLASSIFIER_MODEL = MODEL_DIR / "cat_classifier"
+# DOG_CLASSIFIER_MODEL = MODEL_DIR / "dog_classifier"
+# CAT_CLASSIFIER_MODEL = MODEL_DIR / "cat_classifier"
+
+DOG_CLASSIFIER_MODEL = MODEL_DIR / "catdog_models" / "dog_classifier"
+CAT_CLASSIFIER_MODEL = MODEL_DIR / "catdog_models" / "cat_classifier"
 
 ANIMAL_SEGMENTATION_MODEL = SEG_MODEL_DIR / "best_deeplab_mobilenetv3.pth"
 
