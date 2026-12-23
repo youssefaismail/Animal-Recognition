@@ -1,8 +1,11 @@
+__pycache__/
+
 CVDatasetFall26/
 venvs/
 .venv/
 
 .env
 
-models/seg_models/*.pth
-__pycache__/
+results/
+individual_test_result.txt
+models/*
