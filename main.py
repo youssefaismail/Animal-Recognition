@@ -1,34 +1,37 @@
 import argparse
 import time
+from pathlib import Path
+
 import cv2
 import numpy as np
 import tensorflow as tf
 import torch
-from pathlib import Path
 from PIL import Image
 from tensorflow import keras
 from ultralytics import YOLO
 
 from catdog import load_classifier, predict
-from config import PARENT_CLASSIFIER_MODEL
-from config import CAT_CLASSIFIER_MODEL
-from config import DOG_CLASSIFIER_MODEL
-from config import IMG_SIZE
-from config import BEST_MODEL_PATH
-from config import FEWSHOT_CROP_BANK
-from config import FEWSHOT_CROP_MODEL
-from config import FEWSHOT_SEG_BANK
-from config import FEWSHOT_SEG_MODEL
-from segmentation import BIRD
-from segmentation import CAT
-from segmentation import DOG
-from segmentation import colorize
-from segmentation import load_segmenter
-from segmentation import read_rgb
-from segmentation import segment_animal
-from few_shot import detect_and_crop
-from few_shot import load_encoder
-from few_shot import predict_species
+from config import (
+    BEST_MODEL_PATH,
+    CAT_CLASSIFIER_MODEL,
+    DOG_CLASSIFIER_MODEL,
+    FEWSHOT_CROP_BANK,
+    FEWSHOT_CROP_MODEL,
+    FEWSHOT_SEG_BANK,
+    FEWSHOT_SEG_MODEL,
+    IMG_SIZE,
+    PARENT_CLASSIFIER_MODEL,
+)
+from few_shot import detect_and_crop, load_encoder, predict_species
+from segmentation import (
+    BIRD,
+    CAT,
+    DOG,
+    colorize,
+    load_segmenter,
+    read_rgb,
+    segment_animal,
+)
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 PARENT_NAMES = ["bird", "cat", "dog"]  # same order as the parent classifier outputs
@@ -97,12 +100,14 @@ def process_image(models, path, out_dir):
     (out_dir / "result.txt").write_text(f"{kind}\n{subclass}\n")
     return kind, subclass
 
-
-def main():
+def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--images", required=True, type=Path)
     ap.add_argument("--out", type=Path, default=Path("results"))
-    args = ap.parse_args()
+    return ap.parse_args()
+
+def main():
+    args = parse_args()
 
     paths = sorted(p for p in args.images.iterdir() if p.suffix.lower() in EXTS)
     if not paths:
