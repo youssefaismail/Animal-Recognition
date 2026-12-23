@@ -1,25 +1,29 @@
+
 [project]
 name = "animal-recognition"
 version = "0.1.0"
 description = "Fine-grained animal recognition: classification, detection, segmentation and few-shot learning"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
+
 dependencies = [
-    # main.py + individual_test.py
+    # Deep learning
     "torch>=2.4",
     "torchvision>=0.19",
     "tensorflow>=2.18",
     "ultralytics>=8.3",
-    "numpy",
+
+    # Computer vision
     "opencv-python",
     "pillow",
-    "scikit-learn>=1.10.0",
+
+    # Data processing
+    "numpy",
+    "scikit-learn>=1.6",
 ]
 
 [project.optional-dependencies]
-# training / evaluation notebooks (catdog, segmentation, few_shot, ...)
 notebooks = [
-    "scikit-learn",
     "matplotlib",
     "pandas",
     "tqdm",
