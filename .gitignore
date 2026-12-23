@@ -9,3 +9,4 @@ venvs/
 results/
 individual_test_result.txt
 models/*
+yolo11n.pt
