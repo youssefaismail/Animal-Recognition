@@ -19,19 +19,12 @@ train_tf = transforms.Compose(
         transforms.ColorJitter(0.2, 0.2, 0.2),
         transforms.ToTensor(),
         transforms.Normalize(MEAN, STD),
-    ]
-)
-eval_tf = transforms.Compose(
-    [
-        transforms.Resize((FEWSHOT_IMG_SIZE, FEWSHOT_IMG_SIZE)),
-        transforms.ToTensor(),
-        transforms.Normalize(MEAN, STD),
-    ]
-)
+    ])
+
 
 
 class Encoder(nn.Module):
-    """Image encoder."""
+    #Image encoder
 
     def __init__(self, arch="resnet18", pretrained=False):
         super().__init__()
@@ -44,7 +37,7 @@ class Encoder(nn.Module):
 
 
 def proto_logits(model, support, support_y, query, n_way):
-    """Score queries against class prototypes."""
+    #Score queries against class prototypes
     protos = torch.stack([support[support_y == c].mean(0) for c in range(n_way)])
     return model.scale * query @ F.normalize(protos, dim=-1).T
 
@@ -62,7 +55,7 @@ class ImageListDataset(torch.utils.data.Dataset):
 
 
 class EpisodeSampler:
-    """Sample few-shot episodes."""
+    #Sample few-shot episodes
 
     def __init__(self, labels, n_way, k_shot, q_query, n_episodes, seed=None):
         self.by_class = {}
@@ -94,7 +87,7 @@ class EpisodeSampler:
 
 
 def split_episode(x, n_way, k_shot, q_query):
-    """Split a batch into support and query."""
+    #Split a batch into support and query
     x = x.view(n_way, k_shot + q_query, *x.shape[1:])
     support, query = x[:, :k_shot].flatten(0, 1), x[:, k_shot:].flatten(0, 1)
     sy = torch.arange(n_way, device=x.device).repeat_interleave(k_shot)
@@ -104,7 +97,7 @@ def split_episode(x, n_way, k_shot, q_query):
 
 # Preprocessing
 def crop_box(image_rgb, box, pad=0.1):
-    """Crop a box with padding."""
+    #Crop a box with padding
     h, w = image_rgb.shape[:2]
     x1, y1, x2, y2 = box
     px, py = (x2 - x1) * pad, (y2 - y1) * pad
@@ -114,7 +107,7 @@ def crop_box(image_rgb, box, pad=0.1):
 
 
 def detect_and_crop(detector, image_rgb, conf=0.25):
-    """Detect and crop the bird."""
+    #Detect and crop the bird
     res = detector.predict(image_rgb[:, :, ::-1], conf=conf, verbose=False)[
         0
     ]  # YOLO expects BGR
@@ -125,7 +118,7 @@ def detect_and_crop(detector, image_rgb, conf=0.25):
 
 
 def apply_mask(image_rgb, mask):
-    """Black out the background."""
+    #Black out the background
     out = image_rgb.copy()
     out[mask == 0] = 0
     return out
@@ -141,7 +134,7 @@ def load_encoder(path, device):
 
 @torch.inference_mode()
 def embed(model, images_rgb, device, batch=32):
-    """Convert images to embeddings."""
+    #Convert images to embeddings
     out = []
     for i in range(0, len(images_rgb), batch):
         x = torch.stack(
@@ -155,7 +148,7 @@ def embed(model, images_rgb, device, batch=32):
 
 
 def predict_species(model, bank, image_rgb, device):
-    """Predict the closest species."""
+    #Predict the closest species
     sims = embed(model, [image_rgb], device)[0] @ bank["protos"].to(device).T
     i = int(sims.argmax())
     return bank["names"][i], float(sims[i])
