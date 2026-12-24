@@ -31,26 +31,25 @@ eval_tf = transforms.Compose(
 
 
 class Encoder(nn.Module):
-    """ResNet backbone -> L2-normalised embedding. Default: ResNet-18 trained from scratch (no pretrained
-    weights, as required for the bird few-shot task). arch="resnet50", pretrained=True is the extra ImageNet trial."""
+    """Image encoder."""
 
     def __init__(self, arch="resnet18", pretrained=False):
         super().__init__()
         self.backbone = getattr(models, arch)(weights="IMAGENET1K_V2" if pretrained else None)
         self.backbone.fc = nn.Identity()
-        self.scale = nn.Parameter(torch.tensor(10.0))  # learnable cosine temperature
+        self.scale = nn.Parameter(torch.tensor(10.0))  # learnable scale
 
     def forward(self, x):
         return F.normalize(self.backbone(x), dim=-1)
 
 
 def proto_logits(model, support, support_y, query, n_way):
-    """Prototypical-network logits: scaled cosine similarity between queries and class means."""
+    """Score queries against class prototypes."""
     protos = torch.stack([support[support_y == c].mean(0) for c in range(n_way)])
     return model.scale * query @ F.normalize(protos, dim=-1).T
 
 
-# ---------------- data ----------------
+# Data
 class ImageListDataset(torch.utils.data.Dataset):
     def __init__(self, paths, labels, tf):
         self.paths, self.labels, self.tf = list(paths), list(labels), tf
@@ -63,7 +62,7 @@ class ImageListDataset(torch.utils.data.Dataset):
 
 
 class EpisodeSampler:
-    """Yields index lists for N-way (K-shot + Q-query) episodes: per class [K support..., Q query...]."""
+    """Sample few-shot episodes."""
 
     def __init__(self, labels, n_way, k_shot, q_query, n_episodes, seed=None):
         self.by_class = {}
@@ -86,7 +85,7 @@ class EpisodeSampler:
     def __iter__(self):
         rng = random.Random(
             self.seed
-        )  # fixed seed -> identical eval episodes every call
+        )  # fixed seed, same episodes
         for _ in range(self.n_episodes):
             batch = []
             for c in rng.sample(self.classes, self.n_way):
@@ -95,7 +94,7 @@ class EpisodeSampler:
 
 
 def split_episode(x, n_way, k_shot, q_query):
-    """x is ordered [class0: K+Q, class1: K+Q, ...] -> support, support_y, query, query_y."""
+    """Split a batch into support and query."""
     x = x.view(n_way, k_shot + q_query, *x.shape[1:])
     support, query = x[:, :k_shot].flatten(0, 1), x[:, k_shot:].flatten(0, 1)
     sy = torch.arange(n_way, device=x.device).repeat_interleave(k_shot)
@@ -103,9 +102,9 @@ def split_episode(x, n_way, k_shot, q_query):
     return support, sy, query, qy
 
 
-# ---------------- preprocessing (used for training-data prep AND at test time) ----------------
+# Preprocessing
 def crop_box(image_rgb, box, pad=0.1):
-    """Crop (x1,y1,x2,y2) from an HxWx3 array with `pad` relative margin."""
+    """Crop a box with padding."""
     h, w = image_rgb.shape[:2]
     x1, y1, x2, y2 = box
     px, py = (x2 - x1) * pad, (y2 - y1) * pad
@@ -115,10 +114,10 @@ def crop_box(image_rgb, box, pad=0.1):
 
 
 def detect_and_crop(detector, image_rgb, conf=0.25):
-    """Crop the highest-confidence YOLO bird box. Returns (crop, box) or (whole image, None) if nothing found."""
+    """Detect and crop the bird."""
     res = detector.predict(image_rgb[:, :, ::-1], conf=conf, verbose=False)[
         0
-    ]  # ultralytics expects BGR arrays
+    ]  # YOLO expects BGR
     if res.boxes is None or len(res.boxes) == 0:
         return image_rgb, None
     box = res.boxes.xyxy[res.boxes.conf.argmax()].tolist()
@@ -126,13 +125,13 @@ def detect_and_crop(detector, image_rgb, conf=0.25):
 
 
 def apply_mask(image_rgb, mask):
-    """Keep foreground pixels, zero everything else (black background)."""
+    """Black out the background."""
     out = image_rgb.copy()
     out[mask == 0] = 0
     return out
 
 
-# ---------------- inference helpers ----------------
+# Inference
 def load_encoder(path, device):
     state = torch.load(path, map_location=device)
     model = Encoder("resnet50" if "backbone.layer1.0.conv3.weight" in state else "resnet18")
@@ -142,7 +141,7 @@ def load_encoder(path, device):
 
 @torch.inference_mode()
 def embed(model, images_rgb, device, batch=32):
-    """images_rgb: list of HxWx3 uint8 arrays -> (N, D) embeddings."""
+    """Convert images to embeddings."""
     out = []
     for i in range(0, len(images_rgb), batch):
         x = torch.stack(
@@ -156,7 +155,7 @@ def embed(model, images_rgb, device, batch=32):
 
 
 def predict_species(model, bank, image_rgb, device):
-    """bank = {"names": [...], "protos": (C, D)} saved by the notebook. Returns (species, cosine similarity)."""
+    """Predict the closest species."""
     sims = embed(model, [image_rgb], device)[0] @ bank["protos"].to(device).T
     i = int(sims.argmax())
     return bank["names"][i], float(sims[i])
