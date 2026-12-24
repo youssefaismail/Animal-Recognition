@@ -21,13 +21,13 @@ train_tf = transforms.Compose(
         transforms.Normalize(MEAN, STD),
     ])
 
-# eval_tf = transforms.Compose(
-#     [
-#         transforms.Resize((FEWSHOT_IMG_SIZE, FEWSHOT_IMG_SIZE)),
-#         transforms.ToTensor(),
-#         transforms.Normalize(MEAN, STD),
-#     ]
-# )
+eval_tf = transforms.Compose(
+    [
+        transforms.Resize((FEWSHOT_IMG_SIZE, FEWSHOT_IMG_SIZE)),
+        transforms.ToTensor(),
+        transforms.Normalize(MEAN, STD),
+    ]
+)
 
 
 
