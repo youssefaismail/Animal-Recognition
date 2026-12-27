@@ -32,11 +32,11 @@ A multi-stage computer vision pipeline that classifies an image as a **bird, cat
 
 Fine-grained recognition separates categories that look alike, such as two bird species. The project splits the problem into stages: find the broad animal class, isolate the animal, then run a model specialised for that class.
 
-| Animal | Categories  | Images | Annotations           | Recognition method          |
-| ------ | ----------- | ------ | --------------------- | --------------------------- |
-| Bird   | 195 species | 11,431 | Masks, bounding boxes | Few-shot prototype matching |
-| Cat    | 9 breeds    | 1,714  | Masks                 | ResNet-50 classifier        |
-| Dog    | 21 breeds   | 4,119  | Masks                 | ResNet-50 classifier        |
+| Animal | Categories | Images | Annotations | Recognition method |
+|---|---|---|---|---|
+| Bird | 195 species | 11,431 | Masks, bounding boxes | Few-shot prototype matching |
+| Cat | 9 breeds | 1,714 | Masks | ResNet-50 classifier |
+| Dog | 21 breeds | 4,119 | Masks | ResNet-50 classifier |
 
 ## Features
 
@@ -72,6 +72,8 @@ flowchart TD
 
 ```text
 .
+├── app.py                   # Streamlit interface
+├── analysis.py              # Connects the interface to the pipeline
 ├── main.py                  # Integrated pipeline (command line)
 ├── individual_test.py       # Anchor-to-gallery bird matching
 ├── config.py                # Paths and shared constants
@@ -91,33 +93,31 @@ flowchart TD
 │   ├── catdog.ipynb
 │   └── runs/detect/val/     # Saved detector evaluation plots
 └── report/
-    ├── Fine-grained-Animal-Recognition-Report.pdf
-    ├── few_shot_section.md
-    └── figures/
+    └── Fine-grained-Animal-Recognition-Report.pdf
 ```
 
 ## Technologies
 
-| Category             | Tools                                      | Purpose                                |
-| -------------------- | ------------------------------------------ | -------------------------------------- |
-| Language             | Python 3.12                                | All code                               |
-| Deep learning        | PyTorch, torchvision                       | Segmentation, few-shot, cat/dog models |
-|                      | TensorFlow / Keras                         | Parent classifier                      |
-|                      | Ultralytics                                | YOLO11n training and inference         |
-| Image and data       | OpenCV, Pillow, NumPy                      | Loading, resizing, drawing             |
-|                      | scikit-learn                               | Splits and metrics                     |
-| Notebooks (optional) | Jupyter, Matplotlib, pandas, seaborn, tqdm | Training and analysis                  |
-| Environment          | uv                                         | Dependency management                  |
-| Storage              | Local files                                | No database                            |
+| Category | Tools | Purpose |
+|---|---|---|
+| Language | Python 3.12 | All code |
+| Deep learning | PyTorch, torchvision | Segmentation, few-shot, cat/dog models |
+| | TensorFlow / Keras | Parent classifier |
+| | Ultralytics | YOLO11n training and inference |
+| Image and data | OpenCV, Pillow, NumPy | Loading, resizing, drawing |
+| | scikit-learn | Splits and metrics |
+| Notebooks (optional) | Jupyter, Matplotlib, pandas, seaborn, tqdm | Training and analysis |
+| Environment | uv | Dependency management |
+| Storage | Local files | No database |
 
-| Model                                | Architecture                 | Initial weights   |
-| ------------------------------------ | ---------------------------- | ----------------- |
-| Parent classifier                    | MobileNetV2                  | ImageNet          |
-| Segmenter                            | DeepLabV3, MobileNetV3-Large | ImageNet backbone |
-| Comparison segmenter (notebook only) | U-Net, ResNet-18             | ImageNet          |
-| Bird detector                        | YOLO11n                      | COCO              |
-| Bird encoders (crop, segmented)      | ResNet-18                    | Random            |
-| Cat and dog classifiers              | ResNet-50                    | ImageNet          |
+| Model | Architecture | Initial weights |
+|---|---|---|
+| Parent classifier | MobileNetV2 | ImageNet |
+| Segmenter | DeepLabV3, MobileNetV3-Large | ImageNet backbone |
+| Comparison segmenter (notebook only) | U-Net, ResNet-18 | ImageNet |
+| Bird detector | YOLO11n | COCO |
+| Bird encoders (crop, segmented) | ResNet-18 | Random |
+| Cat and dog classifiers | ResNet-50 | ImageNet |
 
 ## Installation
 
@@ -147,10 +147,10 @@ uv pip install segmentation-models-pytorch
 
 ### Download data and models
 
-| Download                | Link                                   | Extract to                               |
-| ----------------------- | -------------------------------------- | ---------------------------------------- |
-| Trained models          | [Google Drive](PASTE_MODELS_LINK_HERE)  | `models/` in the project root          |
-| Dataset (training only) | [Google Drive](PASTE_DATASET_LINK_HERE) | `CVDatasetFall26/` in the project root |
+| Download | Link | Extract to |
+|---|---|---|
+| Trained models | [Google Drive](https://drive.google.com/file/d/1kAzk0-r7hu_nkLMU5u35k0_yR5Q30G7T/view?usp=sharing) | `models/` in the project root |
+| Dataset (training only) | [Google Drive](https://drive.google.com/file/d/1m0l03XzyCHIiH1TEjXjPqpdX79eAIOCI/view) | `CVDatasetFall26/` in the project root |
 
 After extracting, check that the paths match the layouts below, with no extra nested folder.
 
@@ -202,18 +202,18 @@ Run commands from the project root.
 uv run python main.py --images path/to/images --out results
 ```
 
-| Argument     | Required | Default     | Description                                                                              |
-| ------------ | -------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `--images` | Yes      | —          | Folder of `.jpg`, `.jpeg`, `.png`, or `.bmp` files (subfolders are not searched) |
-| `--out`    | No       | `results` | Output folder                                                                            |
+| Argument | Required | Default | Description |
+|---|---|---|---|
+| `--images` | Yes | — | Folder of `.jpg`, `.jpeg`, `.png`, or `.bmp` files (subfolders are not searched) |
+| `--out` | No | `results` | Output folder |
 
 Each image gets its own folder, named after the file:
 
-| File                      | Content                                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `result.txt`            | Line 1: `bird`, `cat`, or `dog`. Line 2: breed, or `detection: <species> \| segmentation: <species>` |
-| `segmentation_mask.png` | Colour mask: bird green, cat blue, dog red, background black                                                |
-| `detection.png`         | Birds only: bounding box labelled with the crop model’s prediction                                         |
+| File | Content |
+|---|---|
+| `result.txt` | Line 1: `bird`, `cat`, or `dog`. Line 2: breed, or `detection: <species> \| segmentation: <species>` |
+| `segmentation_mask.png` | Colour mask: bird green, cat blue, dog red, background black |
+| `detection.png` | Birds only: bounding box labelled with the crop model’s prediction |
 
 The terminal also prints the prediction and time per image.
 
@@ -223,12 +223,12 @@ The terminal also prints the prediction and time per image.
 uv run python individual_test.py --anchor path/to/anchor.jpg --images path/to/gallery
 ```
 
-| Argument        | Required | Default                        | Description                           |
-| --------------- | -------- | ------------------------------ | ------------------------------------- |
-| `--anchor`    | Yes      | —                             | Query image                           |
-| `--images`    | Yes      | —                             | Gallery folder, searched recursively  |
-| `--threshold` | No       | Value in `threshold.json`    | Minimum cosine similarity for a match |
-| `--out`       | No       | `individual_test_result.txt` | Report file                           |
+| Argument | Required | Default | Description |
+|---|---|---|---|
+| `--anchor` | Yes | — | Query image |
+| `--images` | Yes | — | Gallery folder, searched recursively |
+| `--threshold` | No | Value in `threshold.json` | Minimum cosine similarity for a match |
+| `--out` | No | `individual_test_result.txt` | Report file |
 
 A gallery image in a subfolder takes the subfolder name as its category; otherwise its filename is used. The script ranks all images and returns the best category or `no match`.
 
@@ -270,14 +270,14 @@ flowchart LR
 
 Start Jupyter with `uv run jupyter notebook` and run the notebooks from inside `notebooks/`, since several resolve paths from the current folder.
 
-| Notebook              | Produces                                            | Before you run it                                                                                             |
-| --------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `parent_classifier` | Keras models, split CSVs, `class_mapping.json`    | —                                                                                                            |
-| `segmentation`      | `best_unet.pth`, `best_deeplab_mobilenetv3.pth` | Install the extra package, then **move the DeepLab file** from `notebooks/` to `models/seg_models/` |
-| `bird_detector`     | YOLO dataset and weights                            | Create `data.yaml` (below)                                                                                  |
-| `few_shot`          | Encoders, threshold, prototypes                     | See [Known Issues](#known-issues)                                                                              |
-| `fewshot_eval`      | Extra metrics                                       | Needs `few_shot` outputs and the segmenter                                                                  |
-| `catdog`            | `original.pth` and `segmented.pth` per animal   | Needs the segmenter                                                                                           |
+| Notebook | Produces | Before you run it |
+|---|---|---|
+| `parent_classifier` | Keras models, split CSVs, `class_mapping.json` | — |
+| `segmentation` | `best_unet.pth`, `best_deeplab_mobilenetv3.pth` | Install the extra package, then **move the DeepLab file** from `notebooks/` to `models/seg_models/` |
+| `bird_detector` | YOLO dataset and weights | Create `data.yaml` (below) |
+| `few_shot` | Encoders, threshold, prototypes | See [Known Issues](#known-issues) |
+| `fewshot_eval` | Extra metrics | Needs `few_shot` outputs and the segmenter |
+| `catdog` | `original.pth` and `segmented.pth` per animal | Needs the segmenter |
 
 The detector notebook reads `CVDatasetFall26/bird_detection/data.yaml` but does not create it. A file matching its folder layout would be:
 
@@ -294,27 +294,27 @@ It also loads `yolo11n.pt` from the project root; this file is not included.
 
 ## Modules
 
-| Module                 | Responsibility   | Main functions and classes                                                                             | Input → output                    | Uses                                                   |
-| ---------------------- | ---------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------- | ------------------------------------------------------ |
-| `main.py`            | Orchestration    | `load_models`, `parent_class`, `process_image`                                                   | Image folder → result folders     | `config`, `catdog`, `few_shot`, `segmentation` |
-| `individual_test.py` | Gallery matching | `main`                                                                                               | Anchor, gallery → ranked report   | `config`, `few_shot`                               |
-| `segmentation.py`    | Masks            | `load_segmenter`, `predict_mask`, `segment_animal`, `colorize`                                 | RGB array → mask, isolated animal | `config`                                             |
-| `few_shot.py`        | Bird embeddings  | `Encoder`, `EpisodeSampler`, `proto_logits`, `detect_and_crop`, `embed`, `predict_species` | RGB array → species, similarity   | `config`                                             |
-| `catdog.py`          | Breeds           | `build_segmented`, `train`, `load_classifier`, `predict`                                       | RGB array → breed                 | `config`, `segmentation`                           |
-| `config.py`          | Shared settings  | Constants                                                                                              | —                                 | —                                                     |
+| Module | Responsibility | Main functions and classes | Input → output | Uses |
+|---|---|---|---|---|
+| `main.py` | Orchestration | `load_models`, `parent_class`, `process_image` | Image folder → result folders | `config`, `catdog`, `few_shot`, `segmentation` |
+| `individual_test.py` | Gallery matching | `main` | Anchor, gallery → ranked report | `config`, `few_shot` |
+| `segmentation.py` | Masks | `load_segmenter`, `predict_mask`, `segment_animal`, `colorize` | RGB array → mask, isolated animal | `config` |
+| `few_shot.py` | Bird embeddings | `Encoder`, `EpisodeSampler`, `proto_logits`, `detect_and_crop`, `embed`, `predict_species` | RGB array → species, similarity | `config` |
+| `catdog.py` | Breeds | `build_segmented`, `train`, `load_classifier`, `predict` | RGB array → breed | `config`, `segmentation` |
+| `config.py` | Shared settings | Constants | — | — |
 
 ## Configuration
 
 Edit `config.py`; all paths are relative to the project root.
 
-| Setting              | Default             | Meaning                     |
-| -------------------- | ------------------- | --------------------------- |
-| `DATA_DIR`         | `CVDatasetFall26` | Dataset root                |
-| `MODEL_DIR`        | `models`          | Model root                  |
-| `IMG_SIZE`         | `224`             | Parent classifier input     |
-| `IMAGE_SIZE_SEG`   | `(256, 256)`      | Segmenter input             |
-| `NUM_CLASSES_SEG`  | `4`               | Segmentation classes        |
-| `FEWSHOT_IMG_SIZE` | `224`             | Bird encoder training input |
+| Setting | Default | Meaning |
+|---|---|---|
+| `DATA_DIR` | `CVDatasetFall26` | Dataset root |
+| `MODEL_DIR` | `models` | Model root |
+| `IMG_SIZE` | `224` | Parent classifier input |
+| `IMAGE_SIZE_SEG` | `(256, 256)` | Segmenter input |
+| `NUM_CLASSES_SEG` | `4` | Segmentation classes |
+| `FEWSHOT_IMG_SIZE` | `224` | Bird encoder training input |
 
 Training hyperparameters live in the notebooks and in `catdog.train()` (10 epochs, batch 8, learning rate 1e-4, seed 42).
 
@@ -322,30 +322,30 @@ Training hyperparameters live in the notebooks and in `catdog.train()` (10 epoch
 
 There is no automated test suite. Evaluation is done in the notebooks. The figures below come from the project report and were not re-run for this README.
 
-| Task                         | Result                                 |
-| ---------------------------- | -------------------------------------- |
-| Parent classification (test) | 99.81% accuracy*                       |
-| Segmentation (validation)    | 90.88% mean IoU, 97.36% pixel accuracy |
-| Bird detection (test)        | 0.989 mAP50, 0.903 mAP50-95            |
-| Cat breeds (validation)      | 96.50% original, 95.63% segmented      |
-| Dog breeds (validation)      | 95.27% original, 94.30% segmented      |
+| Task | Result |
+|---|---|
+| Parent classification (test) | 99.81% accuracy* |
+| Segmentation (validation) | 90.88% mean IoU, 97.36% pixel accuracy |
+| Bird detection (test) | 0.989 mAP50, 0.903 mAP50-95 |
+| Cat breeds (validation) | 96.50% original, 95.63% segmented |
+| Dog breeds (validation) | 95.27% original, 94.30% segmented |
 
 \* Measured before a final six-epoch retraining on all images, so it does not describe the deployed model exactly.
 
 **Few-shot, 39 unseen species:**
 
-| Input                        | 5-way 1-shot | 5-way 5-shot |
-| ---------------------------- | ------------ | ------------ |
-| Detected crop                | 83.93%       | 92.98%       |
-| Segmented, ground-truth mask | 85.20%       | 93.69%       |
-| Segmented, predicted mask    | 82.83%       | 92.50%       |
+| Input | 5-way 1-shot | 5-way 5-shot |
+|---|---|---|
+| Detected crop | 83.93% | 92.98% |
+| Segmented, ground-truth mask | 85.20% | 93.69% |
+| Segmented, predicted mask | 82.83% | 92.50% |
 
 **Across all 195 species** (closer to what `main.py` does):
 
-| Input                     | All species, top-1 | Unseen species, top-1 | Unseen species, top-5 |
-| ------------------------- | ------------------ | --------------------- | --------------------- |
-| Detected crop             | 85.32%             | 54.65%                | 88.21%                |
-| Segmented, predicted mask | 75.77%             | 46.49%                | 82.54%                |
+| Input | All species, top-1 | Unseen species, top-1 | Unseen species, top-5 |
+|---|---|---|---|
+| Detected crop | 85.32% | 54.65% | 88.21% |
+| Segmented, predicted mask | 75.77% | 46.49% | 82.54% |
 
 Anchor matching reached **67.20%** decision accuracy on simulated trials at threshold 0.70.
 
