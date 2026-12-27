@@ -141,7 +141,12 @@ def load_classifier(path, device):
 
 
 @torch.inference_mode()
-def predict(classifier, image_rgb, device):
+def predict_probs(classifier, image_rgb, device):
     model, classes = classifier
     x = eval_tf(Image.fromarray(image_rgb))[None].to(device)
-    return classes[int(model(x).argmax(1))]
+    return classes, model(x).softmax(1)[0].cpu().tolist()
+
+
+def predict(classifier, image_rgb, device):
+    classes, probs = predict_probs(classifier, image_rgb, device)
+    return classes[int(np.argmax(probs))]
