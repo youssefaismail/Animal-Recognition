@@ -114,15 +114,18 @@ def crop_box(image_rgb, box, pad=0.1):
     return image_rgb[y1:y2, x1:x2]
 
 
-def detect_and_crop(detector, image_rgb, conf=0.25):
+def detect_and_crop(detector, image_rgb, conf=0.25, return_conf=False):
     #Detect and crop the bird
     res = detector.predict(image_rgb[:, :, ::-1], conf=conf, verbose=False)[
         0
     ]  # YOLO expects BGR
     if res.boxes is None or len(res.boxes) == 0:
-        return image_rgb, None
+        return (image_rgb, None, None) if return_conf else (image_rgb, None)
     box = res.boxes.xyxy[res.boxes.conf.argmax()].tolist()
-    return crop_box(image_rgb, box), box
+    crop = crop_box(image_rgb, box)
+    if return_conf:
+        return crop, box, float(res.boxes.conf.max())
+    return crop, box
 
 
 def apply_mask(image_rgb, mask):
