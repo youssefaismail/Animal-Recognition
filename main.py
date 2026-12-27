@@ -52,12 +52,16 @@ def load_models():
     }
 
 
-def parent_class(model, path):
+def parent_probs(model, path):
     image = tf.io.decode_image(
         tf.io.read_file(str(path)), channels=3, expand_animations=False
     )
     image = tf.cast(tf.image.resize_with_pad(image, IMG_SIZE, IMG_SIZE), tf.float32)
-    return PARENT_NAMES[int(np.argmax(model.predict(image[None], verbose=0)[0]))]
+    return model.predict(image[None], verbose=0)[0]
+
+
+def parent_class(model, path):
+    return PARENT_NAMES[int(np.argmax(parent_probs(model, path)))]
 
 
 def draw_box(image_rgb, box, label):
